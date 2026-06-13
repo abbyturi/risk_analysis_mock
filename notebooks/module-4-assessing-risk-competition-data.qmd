@@ -1,0 +1,613 @@
+---
+title: "Module 4: Assessing Risk — Competition & Data"
+subtitle: "Interactive Lecture: Quantitative Risk Analytics for Market Entry and Decision Support"
+author: "Risk Analysis AI-driven Automation"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    theme: cosmo
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+<style>
+.lecture-hero {
+  padding: 1.5rem;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f4f8ff, #eef7f2);
+  border: 1px solid #d9e6f2;
+  margin-bottom: 1.25rem;
+}
+.lecture-hero h2 { margin-top: 0; }
+.activity-card, .quiz-card, .scenario-card, .calculator-card {
+  border: 1px solid #d8dee9;
+  border-radius: 14px;
+  padding: 1rem;
+  margin: 1rem 0;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+}
+.badge-interactive {
+  display: inline-block;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: #eef5ff;
+  border: 1px solid #c9dcf5;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+button.check-btn, button.reveal-btn, button.calc-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  margin-top: 0.5rem;
+  cursor: pointer;
+  background: #2c5f9e;
+  color: white;
+}
+button.check-btn:hover, button.reveal-btn:hover, button.calc-btn:hover { opacity: 0.9; }
+.feedback, .reveal, .calc-output {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: #f7f9fb;
+  border-left: 4px solid #2c5f9e;
+  display: none;
+}
+.option-row { display: block; margin: 0.35rem 0; }
+input[type="number"] {
+  max-width: 170px;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+}
+.decision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+.decision-tile {
+  border: 1px solid #d8dee9;
+  border-radius: 12px;
+  padding: 0.85rem;
+  background: #fafafa;
+}
+.small-note { font-size: 0.92rem; color: #4f5b66; }
+</style>
+
+<script>
+function showReveal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+
+function checkQuiz(name, correctValue, feedbackId) {
+  const selected = document.querySelector(`input[name="${name}"]:checked`);
+  const feedback = document.getElementById(feedbackId);
+  if (!feedback) return;
+  feedback.style.display = 'block';
+  if (!selected) {
+    feedback.innerHTML = 'Select an answer first.';
+    return;
+  }
+  if (selected.value === correctValue) {
+    feedback.innerHTML = '<strong>Correct.</strong> ' + feedback.dataset.correct;
+  } else {
+    feedback.innerHTML = '<strong>Not quite.</strong> ' + feedback.dataset.incorrect;
+  }
+}
+
+function calculateEMV() {
+  const probability = parseFloat(document.getElementById('emv-probability').value || '0');
+  const impact = parseFloat(document.getElementById('emv-impact').value || '0');
+  const output = document.getElementById('emv-output');
+  const emv = probability * impact;
+  output.style.display = 'block';
+  output.innerHTML = `<strong>Expected Monetary Value:</strong> $${emv.toLocaleString(undefined, {maximumFractionDigits: 2})}. This is the estimated contingency reserve for this risk event.`;
+}
+
+function calculateThreePoint() {
+  const optimistic = parseFloat(document.getElementById('tp-optimistic').value || '0');
+  const likely = parseFloat(document.getElementById('tp-likely').value || '0');
+  const pessimistic = parseFloat(document.getElementById('tp-pessimistic').value || '0');
+  const output = document.getElementById('tp-output');
+  const simpleAverage = (optimistic + likely + pessimistic) / 3;
+  const pert = (optimistic + 4 * likely + pessimistic) / 6;
+  output.style.display = 'block';
+  output.innerHTML = `<strong>Simple average:</strong> ${simpleAverage.toFixed(2)}<br><strong>PERT weighted estimate:</strong> ${pert.toFixed(2)}`;
+}
+</script>
+
+<div class="lecture-hero">
+
+## Interactive Lecture Overview
+
+This web lecture introduces quantitative risk analytics for assessing competition and market-entry risk. Work through the short checks, calculators, and scenario prompts as you move through the module.
+
+**Suggested use:** read each section, answer the embedded questions, then use the applied scenario near the end as an in-class or individual activity.
+
+</div>
+
+## Learning Objectives
+
+By the end of this module, you should be able to:
+
+- Explain how quantitative risk analytics supports risk assessment.
+- Identify structured and unstructured data sources used in market-entry risk analysis.
+- Compare statistical models, simulation methods, and machine-learning approaches for risk prediction.
+- Apply core quantitative techniques such as three-point estimates, decision trees, expected monetary value, Monte Carlo simulation, and sensitivity analysis.
+- Translate quantitative findings into practical risk mitigation measures.
+
+::: {.callout-note title="Module focus"}
+This module connects **competition**, **data**, and **risk analytics**. The goal is not only to estimate whether a risk may occur, but also to understand its likely impact and identify the mitigation actions needed to protect organizational objectives.
+:::
+
+<div class="activity-card">
+<span class="badge-interactive">Before you begin</span>
+
+**Reflection prompt:** Think of a company entering a new market. What is one risk that can be measured with data, and one risk that may first appear through news, social media, or expert commentary?
+
+<button class="reveal-btn" onclick="showReveal('reflection-sample')">Show sample response</button>
+<div id="reflection-sample" class="reveal">
+A measurable risk could be expected customer churn after competitor entry. A qualitative early warning signal could be a competitor press release announcing expansion, hiring, or new pricing plans.
+</div>
+</div>
+
+## Why Quantitative Risk Analysis Matters
+
+Quantitative risk analysis helps decision-makers answer three central questions:
+
+1. **What is the likelihood of meeting the organization’s objectives?**
+2. **How much contingency planning or mitigation is needed?**
+3. **Which individual risks contribute most to overall organizational risk?**
+
+Rather than relying only on judgment, quantitative methods use data, models, and simulations to estimate uncertainty and support better decisions.
+
+<div class="quiz-card">
+<span class="badge-interactive">Knowledge check</span>
+
+**Which question is quantitative risk analysis best designed to answer?**
+
+<label class="option-row"><input type="radio" name="quiz-purpose" value="a"> Who has the strongest opinion about the risk?</label>
+<label class="option-row"><input type="radio" name="quiz-purpose" value="b"> What is the probability and impact of the risk?</label>
+<label class="option-row"><input type="radio" name="quiz-purpose" value="c"> Which slide design looks best?</label>
+
+<button class="check-btn" onclick="checkQuiz('quiz-purpose', 'b', 'feedback-purpose')">Check answer</button>
+<div id="feedback-purpose" class="feedback" data-correct="Quantitative risk analysis estimates probability, impact, and uncertainty." data-incorrect="The core goal is to estimate risk probability, impact, and required mitigation."></div>
+</div>
+
+## Process of Quantitative Risk Analysis
+
+A typical quantitative risk analysis process follows these steps:
+
+```{mermaid}
+flowchart LR
+  A[Define objectives] --> B[Identify risk events]
+  B --> C[Collect relevant data]
+  C --> D[Estimate probability and impact]
+  D --> E[Model scenarios]
+  E --> F[Analyze outputs]
+  F --> G[Recommend mitigation actions]
+  G --> H[Monitor and update]
+```
+
+The process is iterative. As new data becomes available, assumptions and estimates should be updated.
+
+<div class="activity-card">
+<span class="badge-interactive">Mini activity</span>
+
+**Order the thinking:** In your own notes, list one example for each step in the process above using the same market-entry risk scenario.
+
+<button class="reveal-btn" onclick="showReveal('process-example')">Show example</button>
+<div id="process-example" class="reveal">
+Objective: protect revenue. Risk event: competitor enters with lower prices. Data: market share, churn, pricing history, press releases. Model: estimate churn and revenue loss. Output: expected loss and recommended retention campaign.
+</div>
+</div>
+
+## Quantitative Risk Assessment Techniques
+
+Quantitative risk assessment uses statistical models, simulation, and machine learning to estimate:
+
+- The probability that risk events will occur.
+- The magnitude of potential impacts.
+- The mitigation strategies most likely to reduce exposure.
+
+For a market-entry scenario, these techniques help an organization assess competitive threats, pricing pressure, revenue loss, customer churn, supply-chain disruption, and other uncertainties.
+
+## Data Sources for Market Entry Analysis
+
+### Structured Data
+
+Structured data is organized in rows, columns, categories, and measurable variables. It is often easier to use directly in statistical and machine-learning models.
+
+| Data source | Examples of variables | Risk question supported |
+|---|---|---|
+| Competitor entry history | Market, region, entry year, outcome | How often do competitors succeed after entering similar markets? |
+| Macroeconomic indicators | GDP, interest rates, inflation | How does the economic environment affect market-entry risk? |
+| Market metrics | Market share, pricing, sales volume | How much market share or revenue could be affected? |
+| Operational data | Customer churn, cost structure, supply-chain performance | Where is the organization operationally vulnerable? |
+
+### Unstructured Data
+
+Unstructured data is text-heavy or qualitative. It often requires additional processing before it can be analyzed quantitatively.
+
+Examples include:
+
+- News articles.
+- Press releases.
+- Earnings call transcripts.
+- Social media sentiment.
+- Expert reports and industry whitepapers.
+
+These sources can provide early warning signals about competitor behavior, public perception, regulatory pressure, and market trends.
+
+<div class="quiz-card">
+<span class="badge-interactive">Classify the data</span>
+
+**Which source is most clearly unstructured data?**
+
+<label class="option-row"><input type="radio" name="quiz-data" value="a"> Quarterly revenue by region</label>
+<label class="option-row"><input type="radio" name="quiz-data" value="b"> Competitor press release text</label>
+<label class="option-row"><input type="radio" name="quiz-data" value="c"> Customer churn percentage</label>
+
+<button class="check-btn" onclick="checkQuiz('quiz-data', 'b', 'feedback-data')">Check answer</button>
+<div id="feedback-data" class="feedback" data-correct="Press release text is unstructured and usually needs text processing before modeling." data-incorrect="Unstructured data is usually text-heavy or qualitative, such as press releases, news, and transcripts."></div>
+</div>
+
+## Quantitative Modeling Techniques
+
+### Statistical Risk Models
+
+Statistical models estimate relationships between risk drivers and outcomes.
+
+| Model type | Example use in risk analysis |
+|---|---|
+| Logistic regression | Estimate the probability of competitor success. |
+| Linear regression | Estimate the impact of a competitor on revenue. |
+| Time-series models | Forecast demand, pricing, or market trends. |
+
+Useful Python libraries include:
+
+- `scikit-learn`
+- `statsmodels`
+- `Prophet`
+
+### Monte Carlo Simulation
+
+Monte Carlo simulation models uncertainty by generating many possible scenarios. Instead of estimating a single outcome, it produces a distribution of possible outcomes.
+
+Examples include:
+
+- Revenue impact from new competitors.
+- Pricing strategy risks.
+- Supply-chain disruptions.
+- Market-share loss under different competitive responses.
+
+Useful Python libraries include:
+
+- `NumPy`
+- `SciPy`
+- `Chaospy`
+- `SimPy`
+
+::: {.callout-tip title="When to use Monte Carlo simulation"}
+Use Monte Carlo simulation when the risk depends on multiple uncertain inputs and you want to understand the range of possible outcomes, not just the average outcome.
+:::
+
+### Machine-Learning Risk Prediction
+
+Machine-learning models can be used to predict future risk events and detect early warning signals.
+
+Common models include:
+
+- Random Forest.
+- Gradient Boosting.
+- Neural Networks.
+
+Example applications include:
+
+- Predicting market-entry success.
+- Estimating market-share loss.
+- Detecting early warning signals from structured and unstructured data.
+
+Useful Python libraries include:
+
+- `scikit-learn`
+- `XGBoost`
+- `LightGBM`
+- `CatBoost`
+
+<div class="quiz-card">
+<span class="badge-interactive">Model selection check</span>
+
+**Which technique is best when you want a distribution of many possible revenue outcomes?**
+
+<label class="option-row"><input type="radio" name="quiz-model" value="a"> Monte Carlo simulation</label>
+<label class="option-row"><input type="radio" name="quiz-model" value="b"> A single expert opinion</label>
+<label class="option-row"><input type="radio" name="quiz-model" value="c"> A static table with one value</label>
+
+<button class="check-btn" onclick="checkQuiz('quiz-model', 'a', 'feedback-model')">Check answer</button>
+<div id="feedback-model" class="feedback" data-correct="Monte Carlo simulation repeatedly samples uncertain inputs to create a range of outcomes." data-incorrect="A distribution of possible outcomes requires simulation or probabilistic modeling, not a single fixed estimate."></div>
+</div>
+
+## Risk Visualization and Decision Support
+
+Risk analytics should support interpretation and action. Common visualization tools include:
+
+- Risk heat maps.
+- Scenario comparison charts.
+- Probability distributions.
+- Sensitivity charts.
+- Decision trees.
+
+```{mermaid}
+flowchart TD
+  A[Quantitative outputs] --> B[Probability distributions]
+  A --> C[Expected loss estimates]
+  A --> D[Scenario comparisons]
+  A --> E[Sensitivity results]
+  B --> F[Risk-adjusted recommendations]
+  C --> F
+  D --> F
+  E --> F
+```
+
+<div class="activity-card">
+<span class="badge-interactive">Interpretation prompt</span>
+
+A model shows a 15% chance of a very large loss and a 60% chance of a small loss. Which visualization would help leaders understand this better?
+
+<button class="reveal-btn" onclick="showReveal('visual-answer')">Show suggested answer</button>
+<div id="visual-answer" class="reveal">
+A probability distribution would show the full range of outcomes, while a risk heat map could summarize probability and impact for executive decision-making.
+</div>
+</div>
+
+## Core Quantitative Risk Techniques
+
+### Three-Point Estimate
+
+A three-point estimate uses three assumptions:
+
+- **Optimistic estimate:** Best-case outcome.
+- **Most likely estimate:** Expected or normal-case outcome.
+- **Pessimistic estimate:** Worst-case outcome.
+
+This technique is useful when exact costs or impacts are uncertain.
+
+<div class="calculator-card">
+<span class="badge-interactive">Three-point estimate calculator</span>
+
+Enter estimates for a potential revenue loss or cost impact.
+
+<label>Optimistic: <input id="tp-optimistic" type="number" value="100000"></label>
+<label>Most likely: <input id="tp-likely" type="number" value="250000"></label>
+<label>Pessimistic: <input id="tp-pessimistic" type="number" value="600000"></label>
+
+<button class="calc-btn" onclick="calculateThreePoint()">Calculate</button>
+<div id="tp-output" class="calc-output"></div>
+<p class="small-note">The PERT estimate gives more weight to the most likely value.</p>
+</div>
+
+### Decision Tree Analysis
+
+Decision tree analysis shows choices, possible outcomes, probabilities, and costs. It helps compare strategic alternatives when there is uncertainty.
+
+For example, in a market-entry game with imperfect information, a firm may need to decide whether to:
+
+- Enter the market aggressively.
+- Delay entry.
+- Partner with another firm.
+- Avoid the market.
+
+Each choice has different expected benefits, costs, and risks.
+
+```{mermaid}
+flowchart LR
+  A[Decision: Market Entry Strategy] --> B[Enter aggressively]
+  A --> C[Enter cautiously]
+  A --> D[Do not enter]
+  B --> E[High reward / high risk]
+  C --> F[Moderate reward / moderate risk]
+  D --> G[Low risk / missed opportunity]
+```
+
+<div class="decision-grid">
+<div class="decision-tile">
+<strong>Option A: Enter aggressively</strong><br>
+High potential upside, but larger exposure if the competitor responds with price cuts.
+</div>
+<div class="decision-tile">
+<strong>Option B: Enter cautiously</strong><br>
+Moderate growth with controlled investment and room to adjust.
+</div>
+<div class="decision-tile">
+<strong>Option C: Delay entry</strong><br>
+Lower immediate risk, but possible missed opportunity and weaker market position.
+</div>
+</div>
+
+### Expected Monetary Value
+
+Expected Monetary Value, or EMV, estimates the average financial outcome of a risk event.
+
+$$
+EMV = Probability \times Cost\ Impact
+$$
+
+For example, if there is a 30% probability of a competitive price war and the estimated cost impact is $500,000, then:
+
+$$
+EMV = 0.30 \times 500{,}000 = 150{,}000
+$$
+
+The organization may use this value to help determine a contingency reserve.
+
+<div class="calculator-card">
+<span class="badge-interactive">EMV calculator</span>
+
+Use decimal probability. For example, enter `0.30` for 30%.
+
+<label>Probability: <input id="emv-probability" type="number" step="0.01" min="0" max="1" value="0.30"></label>
+<label>Cost impact: <input id="emv-impact" type="number" value="500000"></label>
+
+<button class="calc-btn" onclick="calculateEMV()">Calculate EMV</button>
+<div id="emv-output" class="calc-output"></div>
+</div>
+
+### Monte Carlo Simulation
+
+Monte Carlo simulation extends simple expected value calculations by simulating thousands of possible outcomes. This is useful when multiple inputs are uncertain at the same time.
+
+Example uncertain inputs:
+
+- Competitor price reduction.
+- Customer churn rate.
+- Market growth rate.
+- Supply-chain cost increase.
+- Advertising response rate.
+
+### Sensitivity Analysis
+
+Sensitivity analysis identifies which input variables have the largest effect on the outcome.
+
+For example, if revenue loss is highly sensitive to customer churn, then customer retention may become a priority mitigation strategy.
+
+### Fault Tree Analysis
+
+Fault tree analysis starts with an undesired event and works backward to identify possible causes.
+
+```{mermaid}
+flowchart TD
+  A[Revenue decline] --> B[Competitor price reduction]
+  A --> C[Customer churn]
+  A --> D[Supply disruption]
+  B --> E[Weak pricing response]
+  C --> F[Low switching cost]
+  D --> G[Vendor concentration]
+```
+
+## Risk Management Techniques
+
+Once risks are assessed, the organization can choose an appropriate response.
+
+| Technique | Meaning | Example |
+|---|---|---|
+| Acceptance | Acknowledge the risk and proceed without major intervention. | Accept a low-impact competitor threat. |
+| Mitigation | Reduce the probability or impact of the risk. | Improve customer retention before a competitor enters. |
+| Avoidance | Change the plan to eliminate the risk. | Exit or delay entry into a high-risk market. |
+| Transfer | Shift some risk to another party. | Use insurance, outsourcing, or partnerships. |
+
+::: {.callout-important title="Key principle"}
+Risk mitigation is evolutionary. Controls should be reviewed and adjusted as the risk environment changes.
+:::
+
+<div class="quiz-card">
+<span class="badge-interactive">Risk response check</span>
+
+**A company buys insurance to reduce its exposure to a possible loss. Which response is this?**
+
+<label class="option-row"><input type="radio" name="quiz-response" value="a"> Acceptance</label>
+<label class="option-row"><input type="radio" name="quiz-response" value="b"> Avoidance</label>
+<label class="option-row"><input type="radio" name="quiz-response" value="c"> Transfer</label>
+
+<button class="check-btn" onclick="checkQuiz('quiz-response', 'c', 'feedback-response')">Check answer</button>
+<div id="feedback-response" class="feedback" data-correct="Insurance shifts part of the financial risk to another party, so this is risk transfer." data-incorrect="When risk is shifted to another party, such as through insurance or outsourcing, the response is transfer."></div>
+</div>
+
+## Outputs of Quantitative Risk Analysis
+
+The main outputs of quantitative risk analysis include:
+
+- Probability distributions of outcomes.
+- Scenario simulations.
+- Expected loss estimates.
+- Risk-adjusted decision recommendations.
+- Prioritized mitigation actions.
+
+These outputs should help decision-makers understand not only what may happen, but also what actions are most appropriate.
+
+## Applied Example: Competitor Market Entry
+
+Consider a company assessing the risk of a new competitor entering one of its core markets.
+
+### Possible Risk Drivers
+
+- Competitor pricing strategy.
+- Competitor brand strength.
+- Customer switching costs.
+- Market growth rate.
+- Internal cost structure.
+- Customer satisfaction and churn history.
+
+### Possible Risk Outcomes
+
+- Revenue decline.
+- Market-share loss.
+- Increased marketing costs.
+- Lower profit margins.
+- Supply-chain pressure.
+
+### Possible Mitigation Actions
+
+- Strengthen customer retention programs.
+- Adjust pricing strategy.
+- Improve product differentiation.
+- Monitor competitor announcements and press releases.
+- Build contingency budgets based on expected loss estimates.
+
+<div class="scenario-card">
+<span class="badge-interactive">Interactive case exercise</span>
+
+**Scenario:** A competitor is likely to enter your market within six months. Your company estimates a possible revenue loss between $100,000 and $600,000, with $250,000 most likely. The probability of a severe price war is 30%.
+
+**Tasks:**
+
+1. Use the three-point calculator to estimate the expected impact.
+2. Use the EMV calculator to estimate the contingency reserve for the price-war risk.
+3. Choose one mitigation action and explain why it fits the risk profile.
+
+<button class="reveal-btn" onclick="showReveal('case-guidance')">Show instructor guidance</button>
+<div id="case-guidance" class="reveal">
+A reasonable mitigation is to strengthen customer retention before entry occurs. If customer churn drives most of the revenue loss, retention reduces both the probability and impact of the competitor threat.
+</div>
+</div>
+
+## Discussion Questions
+
+1. What structured data would be most useful for assessing competitor-entry risk?
+2. What unstructured data could provide early warning signals?
+3. When would a decision tree be more useful than a regression model?
+4. Why might Monte Carlo simulation be better than a single-point estimate?
+5. Which mitigation strategy is most appropriate when the risk probability is high but the impact is low?
+
+## Key Takeaways
+
+- Quantitative risk analysis estimates the likelihood and impact of risk events.
+- Structured and unstructured data both support market-entry risk assessment.
+- Statistical models, simulations, and machine-learning methods answer different risk questions.
+- EMV helps estimate contingency reserves, while Monte Carlo simulation shows a range of possible outcomes.
+- Risk mitigation should be updated as controls, data, and market conditions change.
+
+## Optional Instructor Wrap-Up
+
+<div class="activity-card">
+<span class="badge-interactive">Exit ticket</span>
+
+Before leaving the module, write a two-sentence response:
+
+1. What is one risk analytics technique you would use for competitor-entry analysis?
+2. What data would you need to apply it responsibly?
+
+<button class="reveal-btn" onclick="showReveal('exit-sample')">Show sample answer</button>
+<div id="exit-sample" class="reveal">
+I would use Monte Carlo simulation to estimate the range of possible revenue losses after competitor entry. I would need historical market-share data, churn data, pricing assumptions, and competitor-entry outcomes from similar markets.
+</div>
+</div>
