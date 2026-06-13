@@ -1,5 +1,5 @@
 ---
-title: "Module 4: Assessing Risk — Competition & Data"
+title: "Module 4: Assessing Risk - Competition & Data"
 subtitle: "Quantitative Risk Analytics for Market Entry and Decision Support"
 author: "Risk Analysis AI-driven Automation"
 format:
